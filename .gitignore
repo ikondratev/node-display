@@ -1,0 +1,13 @@
+*.sh
+/bin/*
+.env
+settings/*.yml
+*.csv
+*.log
+*.pot
+*.pyc
+.agentic/*
+.cursor/skills/
+skills-lock.json
+docker-compose.override.yml
+
