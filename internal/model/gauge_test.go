@@ -71,4 +71,28 @@ func TestFixtureSnapshot(t *testing.T) {
 	if got.CPUTemperature.Value != 47 {
 		t.Errorf("CPUTemperature.Value = %v, want 47", got.CPUTemperature.Value)
 	}
+
+	if got.CPU.Model != "Intel(R) Core(TM) i5-5300U" {
+		t.Errorf("CPU.Model = %q, want i5-5300U model", got.CPU.Model)
+	}
+
+	if got.CPU.PhysicalCores != 2 {
+		t.Errorf("CPU.PhysicalCores = %d, want 2", got.CPU.PhysicalCores)
+	}
+
+	if got.CPU.LogicalCPUs != 4 {
+		t.Errorf("CPU.LogicalCPUs = %d, want 4", got.CPU.LogicalCPUs)
+	}
+
+	if !got.CPU.Usage.OK() || got.CPU.Usage.Value != 23 {
+		t.Errorf("CPU.Usage = %+v, want 23%% OK", got.CPU.Usage)
+	}
+
+	if len(got.CPU.PerCPU) != 4 {
+		t.Errorf("len(CPU.PerCPU) = %d, want 4", len(got.CPU.PerCPU))
+	}
+
+	if !got.CPU.Load1.OK() || got.CPU.Load1.Value != 0.42 {
+		t.Errorf("CPU.Load1 = %+v, want 0.42 OK", got.CPU.Load1)
+	}
 }
