@@ -1,9 +1,3 @@
-
----
-
-### `CHANGELOG.md`
-
-```markdown
 # Changelog
 
 All notable changes to this project will be documented in this file.
@@ -11,13 +5,19 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Added
-- Five-zone dashboard layout (Header, CPU, Temperatures, Memory, Network) with updated high-contrast palette.
-- Linux `hwmon` temperature collector supporting `coretemp` (`PKG`, `CORE*`), `iwlwifi` (`WiFi`), and `acpitz` (`ACPI*`).
-- Custom PNG background support via `internal/themes/`.
+- Five-zone dashboard layout (Header, CPU, Temperatures, Memory, Network) with a high-contrast palette.
+- Linux `hwmon` temperature collector: `coretemp` (`PKG`, `CORE*`), `iwlwifi` (`WiFi`), `acpitz` (`ACPI*`).
+- Memory collector (`/proc/meminfo`) with a segmented utilization bar.
+- Built-in background theme embedded in the binary; override with the first PNG in `./themes`.
+- Install via `go install github.com/ikondratev/node-display/cmd/node-display@<tag>`.
+- `-preview` and `-version` flags.
+
+### Changed
+- PNG preview is written only with `-preview` while a display is connected; the preview directory is created automatically.
 
 ## [0.1.0] - 2026-12-22
 
 ### Added
-- Initial project structure, `model.Gauge` with explicit availability states (`unknown`, `ok`, `unavailable`, `stale`), and `model.Snapshot` (`DIS-0001`).
-- USB LCD discovery, serial transport (RGB565 landscape), and local PNG preview rendering (`DIS-0002`).
-- Live CPU metrics collector (`/proc/stat`, `/proc/cpuinfo`, `/proc/loadavg`), `gomono` text rendering, and live status indicator (`DIS-0003`).
+- Project structure, `model.Gauge` with explicit availability states, and `model.Snapshot` (`DIS-0001`).
+- USB LCD discovery, serial transport (RGB565 landscape), and PNG preview rendering (`DIS-0002`).
+- Live CPU collector (`/proc/stat`, `/proc/cpuinfo`, `/proc/loadavg`), `gomono` text, live status indicator (`DIS-0003`).

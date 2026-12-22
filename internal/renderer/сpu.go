@@ -68,8 +68,8 @@ func Render(snapshot model.Snapshot) (img *image.RGBA, err error) {
 	drawTemperatures(img, small, snapshot.Temperatures)
 	drawHLine(img, 12, 468, 202, Divider)
 	// Memory: 202-244
-	drawText(img, body, 12, 230, Secondary, "RAM")
-	drawText(img, body, 62, 230, Unavailable, "n/a")
+	drawMemory(img, body, snapshot.Memory)
+	drawHLine(img, 12, 468, 244, Divider)
 	drawHLine(img, 12, 468, 244, Divider)
 	// Network: 244-320
 	drawText(img, body, 12, 274, Secondary, "NET")
@@ -197,5 +197,76 @@ func drawTemperatures(img *image.RGBA, face font.Face, temps []model.Temperature
 		x := 12 + (i%3)*160
 		y := 164 + (i/3)*26
 		drawTempCell(img, face, x, y, temp.Label, formatTemp(temp.Value))
+	}
+}
+
+func drawMemory(img *image.RGBA, face font.Face, mem model.Memory) {
+	const y = 230
+	drawText(img, face, 12, y, Secondary, "RAM")
+
+	if !mem.Used.HasValue() || !mem.Total.HasValue() || !mem.Usage.HasValue() {
+		drawText(img, face, 62, y, Unavailable, "n/a")
+		return
+	}
+
+	const giB = 1024 * 1024 * 1024
+	usedGiB := float64(mem.Used.Value) / giB
+	totalGiB := float64(mem.Total.Value) / giB
+	summary := fmt.Sprintf("%.1f/%.0f GiB", usedGiB, totalGiB)
+	drawText(img, face, 62, y, Primary, summary)
+
+	pctText := formatPercent(mem.Usage)
+	drawTextRight(img, face, 468, y, RAMFill, pctText)
+
+	barX := 62 + textWidth(face, summary) + 14
+	barRight := 468 - textWidth(face, "100%") - 14
+	if barRight > barX+30 {
+		drawSegmentedBar(img, barX, y-11, barRight-barX, 12, float64(mem.Usage.Value), RAMFill)
+	}
+}
+
+func drawSegmentedBar(img *image.RGBA, x, y, width, height int, percent float64, fill color.RGBA) {
+	const (
+		segments = 10
+		gap      = 3
+	)
+
+	if percent < 0 {
+		percent = 0
+	}
+
+	if percent > 100 {
+		percent = 100
+	}
+
+	segW := (width - gap*(segments-1)) / segments
+	if segW < 2 {
+		return
+	}
+
+	filledUnits := percent / 100 * segments
+	for i := 0; i < segments; i++ {
+		sx := x + i*(segW+gap)
+		fillRect(img, sx, y, segW, height, BarEmpty)
+
+		part := filledUnits - float64(i)
+		if part <= 0 {
+			continue
+		}
+		if part > 1 {
+			part = 1
+		}
+		fw := int(float64(segW) * part)
+		if fw > 0 {
+			fillRect(img, sx, y, fw, height, fill)
+		}
+	}
+}
+
+func fillRect(img *image.RGBA, x, y, w, h int, clr color.RGBA) {
+	for dy := 0; dy < h; dy++ {
+		for dx := 0; dx < w; dx++ {
+			img.SetRGBA(x+dx, y+dy, clr)
+		}
 	}
 }

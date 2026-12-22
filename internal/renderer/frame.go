@@ -1,11 +1,14 @@
 package renderer
 
 import (
+	"embed"
+	"errors"
 	"image"
 	"image/color"
 	_ "image/png"
+	"io/fs"
 	"os"
-	"path/filepath"
+	"path"
 	"strings"
 	"sync"
 	"time"
@@ -14,11 +17,14 @@ import (
 )
 
 const (
-	Width         = 480
-	Height        = 320
-	BlinkPeriod   = 250 * time.Millisecond
-	backgroundDir = "internal/themes"
+	Width       = 480
+	Height      = 320
+	BlinkPeriod = 250 * time.Millisecond
+	themeDir    = "themes"
 )
+
+//go:embed themes/*.png
+var embeddedThemes embed.FS
 
 var (
 	Background  = color.RGBA{R: 0x05, G: 0x05, B: 0x50, A: 0xFF}
@@ -55,40 +61,57 @@ func NewFrame() *image.RGBA {
 	return img
 }
 
+// loadBackground prefers the first PNG in ./themes, then the embedded theme.
 func loadBackground() *image.RGBA {
 	bgOnce.Do(func() {
-		entries, err := os.ReadDir(backgroundDir)
-		if err != nil {
+		if img := firstPNG(os.DirFS(themeDir), "."); img != nil {
+			bgImg = img
 			return
 		}
-
-		for _, entry := range entries {
-			if entry.IsDir() {
-				continue
-			}
-
-			if !strings.EqualFold(filepath.Ext(entry.Name()), ".png") {
-				continue
-			}
-
-			f, err := os.Open(filepath.Join(backgroundDir, entry.Name()))
-			if err != nil {
-				continue
-			}
-
-			src, _, err := image.Decode(f)
-			_ = f.Close()
-			if err != nil {
-				continue
-			}
-
-			dst := image.NewRGBA(image.Rect(0, 0, Width, Height))
-			xdraw.BiLinear.Scale(dst, dst.Bounds(), src, src.Bounds(), xdraw.Over, nil)
-			bgImg = dst
-
-			return
-		}
+		bgImg = firstPNG(embeddedThemes, themeDir)
 	})
 
 	return bgImg
+}
+
+func firstPNG(fsys fs.FS, dir string) *image.RGBA {
+	entries, err := fs.ReadDir(fsys, dir)
+	if err != nil {
+		return nil
+	}
+
+	for _, entry := range entries {
+		if entry.IsDir() || !strings.EqualFold(path.Ext(entry.Name()), ".png") {
+			continue
+		}
+
+		img, err := decodeBackground(fsys, path.Join(dir, entry.Name()))
+		if err != nil {
+			continue
+		}
+
+		return img
+	}
+
+	return nil
+}
+
+func decodeBackground(fsys fs.FS, name string) (dst *image.RGBA, err error) {
+	f, err := fsys.Open(name)
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		err = errors.Join(err, f.Close())
+	}()
+
+	src, _, err := image.Decode(f)
+	if err != nil {
+		return nil, err
+	}
+
+	dst = image.NewRGBA(image.Rect(0, 0, Width, Height))
+	xdraw.BiLinear.Scale(dst, dst.Bounds(), src, src.Bounds(), xdraw.Over, nil)
+
+	return dst, nil
 }

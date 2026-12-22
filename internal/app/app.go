@@ -15,8 +15,9 @@ import (
 )
 
 const (
-	collectInterval = time.Second
-	renderInterval  = renderer.BlinkPeriod
+	collectInterval    = time.Second
+	renderInterval     = renderer.BlinkPeriod
+	DefaultPreviewPath = "bin/hello.png"
 )
 
 type App struct {
@@ -30,9 +31,9 @@ type App struct {
 	lastCollect time.Time
 }
 
-func New() *App {
+func New(previewPath string) *App {
 	return &App{
-		previewPath:     "bin/hello.png",
+		previewPath:     previewPath,
 		host:            collector.NewHost("/proc"),
 		collectInterval: collectInterval,
 		renderInterval:  renderInterval,
@@ -43,6 +44,10 @@ func (a *App) Run(ctx context.Context) error {
 	portPath, err := display.FindDisplayPort()
 	if err != nil {
 		log.Printf("display not used: %v", err)
+		if a.previewPath == "" {
+			a.previewPath = DefaultPreviewPath
+		}
+		log.Printf("writing preview to %s", a.previewPath)
 		return a.renderOnce(nil)
 	}
 
@@ -92,8 +97,10 @@ func (a *App) renderOnce(port serial.Port) error {
 		return fmt.Errorf("render: %w", err)
 	}
 
-	if err := display.WritePNG(a.previewPath, frame); err != nil {
-		return fmt.Errorf("write preview: %w", err)
+	if a.previewPath != "" {
+		if err := display.WritePNG(a.previewPath, frame); err != nil {
+			return fmt.Errorf("write preview: %w", err)
+		}
 	}
 
 	if port == nil {
