@@ -8,6 +8,7 @@ type Snapshot struct {
 	CPU            CPU
 	CPUTemperature Gauge[Celsius]
 	Temperatures   []Temperature
+	Memory         Memory
 }
 
 type Temperature struct {

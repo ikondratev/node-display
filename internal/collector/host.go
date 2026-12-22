@@ -33,6 +33,7 @@ func (h *Host) Collect(now time.Time) model.Snapshot {
 		CPU:            h.collectCPU(now),
 		CPUTemperature: packageTemperature(temps, now),
 		Temperatures:   temps,
+		Memory:         h.collectMemory(now),
 	}
 }
 
