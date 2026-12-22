@@ -2,6 +2,8 @@
 
 Lightweight Linux hardware monitor for a 3.5" USB LCD display (480×320, Turing USB35INCHIPSV2).
 
+![node-display dashboard](docs/preview.jpg)
+
 ## Features
 
 - **CPU**: total and per-core utilization, model, topology, load averages (`/proc`)

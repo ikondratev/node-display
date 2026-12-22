@@ -4,10 +4,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-22
+
 ### Added
+- Memory metrics collector (`/proc/meminfo`: total, available, used, utilization) and segmented RAM utilization bar.
 - Five-zone dashboard layout (Header, CPU, Temperatures, Memory, Network) with a high-contrast palette.
 - Linux `hwmon` temperature collector: `coretemp` (`PKG`, `CORE*`), `iwlwifi` (`WiFi`), `acpitz` (`ACPI*`).
-- Memory collector (`/proc/meminfo`) with a segmented utilization bar.
 - Built-in background theme embedded in the binary; override with the first PNG in `./themes`.
 - Install via `go install github.com/ikondratev/node-display/cmd/node-display@<tag>`.
 - `-preview` and `-version` flags.
