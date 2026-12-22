@@ -1,38 +1,23 @@
 package main
 
 import (
+	"context"
 	"log"
+	"os/signal"
+	"syscall"
 
-	"github.com/ikondratev/node-display/internal/display"
-	"github.com/ikondratev/node-display/internal/renderer"
+	"github.com/ikondratev/node-display/internal/app"
 )
 
 func main() {
-	frame := renderer.NewFrame()
-	if err := display.WritePNG("bin/hello.png", frame); err != nil {
+	if err := run(); err != nil {
 		log.Fatal(err)
 	}
+}
 
-	port, err := display.FindDisplayPort()
-	if err != nil {
-		log.Fatal(err)
-	}
-	log.Printf("display port: %s", port)
+func run() error {
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
 
-	portHandle, err := display.OpenPort(port)
-	if err != nil {
-		log.Fatal(err)
-	}
-
-	defer func() {
-		if err := portHandle.Close(); err != nil {
-			log.Printf("close display port: %v", err)
-		}
-	}()
-
-	if err := display.ShowFrame(portHandle, frame); err != nil {
-		log.Fatal(err)
-	}
-
-	log.Printf("frame sent")
+	return app.New().Run(ctx)
 }
