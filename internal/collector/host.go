@@ -9,10 +9,12 @@ import (
 )
 
 type Host struct {
-	procRoot string
-	sysRoot  string
-	prev     StatSample
-	hasPrev  bool
+	procRoot   string
+	sysRoot    string
+	prev       StatSample
+	hasPrev    bool
+	prevNet    NetSample
+	hasPrevNet bool
 }
 
 func NewHost(procRoot string) *Host {
@@ -34,6 +36,7 @@ func (h *Host) Collect(now time.Time) model.Snapshot {
 		CPUTemperature: packageTemperature(temps, now),
 		Temperatures:   temps,
 		Memory:         h.collectMemory(now),
+		Network:        h.collectNetwork(now),
 	}
 }
 

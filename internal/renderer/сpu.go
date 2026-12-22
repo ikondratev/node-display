@@ -72,10 +72,7 @@ func Render(snapshot model.Snapshot) (img *image.RGBA, err error) {
 	drawHLine(img, 12, 468, 244, Divider)
 	drawHLine(img, 12, 468, 244, Divider)
 	// Network: 244-320
-	drawText(img, body, 12, 274, Secondary, "NET")
-	drawText(img, body, 62, 274, Unavailable, "n/a")
-	drawText(img, small, 12, 302, NetRX, "RX n/a")
-	drawText(img, small, 250, 302, NetTX, "TX n/a")
+	drawNetwork(img, body, small, snapshot.Network)
 
 	return img, nil
 }
@@ -268,5 +265,55 @@ func fillRect(img *image.RGBA, x, y, w, h int, clr color.RGBA) {
 		for dx := 0; dx < w; dx++ {
 			img.SetRGBA(x+dx, y+dy, clr)
 		}
+	}
+}
+
+func drawNetwork(img *image.RGBA, body, small font.Face, netw model.Network) {
+	drawText(img, body, 12, 274, Secondary, "NET")
+
+	nameColor := Metric
+	infoColor := Primary
+	if netw.Interface == "" || !netw.LinkUp {
+		nameColor = Unavailable
+		infoColor = Unavailable
+	}
+
+	if netw.Interface == "" {
+		drawText(img, body, 62, 274, Unavailable, "n/a")
+	} else {
+		drawText(img, body, 62, 274, nameColor, netw.Interface)
+	}
+
+	ip := netw.IPv4
+	if ip == "" {
+		ip = "n/a"
+		infoColor = Unavailable
+	}
+	drawTextRight(img, body, 468, 274, infoColor, ip)
+
+	rxColor, txColor := NetRX, NetTX
+	if !netw.LinkUp {
+		rxColor, txColor = Unavailable, Unavailable
+	}
+
+	drawText(img, small, 12, 302, rxColor, "↓ RX "+formatRate(netw.RX))
+	drawText(img, small, 250, 302, txColor, "↑ TX "+formatRate(netw.TX))
+}
+
+func formatRate(g model.Gauge[model.BytesPerSecond]) string {
+	if !g.HasValue() {
+		return "n/a"
+	}
+
+	bits := float64(g.Value) * 8
+	switch {
+	case bits >= 1_000_000_000:
+		return fmt.Sprintf("%.1f Gbps", bits/1_000_000_000)
+	case bits >= 1_000_000:
+		return fmt.Sprintf("%.1f Mbps", bits/1_000_000)
+	case bits >= 1_000:
+		return fmt.Sprintf("%.1f Kbps", bits/1_000)
+	default:
+		return fmt.Sprintf("%.0f bps", bits)
 	}
 }
