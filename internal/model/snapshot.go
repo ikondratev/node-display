@@ -7,6 +7,12 @@ type Snapshot struct {
 	CollectedAt    time.Time
 	CPU            CPU
 	CPUTemperature Gauge[Celsius]
+	Temperatures   []Temperature
+}
+
+type Temperature struct {
+	Label string
+	Value Gauge[Celsius]
 }
 
 func FixtureSnapshot(collectedAt time.Time) Snapshot {
@@ -17,6 +23,7 @@ func FixtureSnapshot(collectedAt time.Time) Snapshot {
 			CollectedAt:  collectedAt,
 		}
 	}
+
 	load := func(v float64) Gauge[float64] {
 		return Gauge[float64]{
 			Value:        v,
@@ -24,6 +31,7 @@ func FixtureSnapshot(collectedAt time.Time) Snapshot {
 			CollectedAt:  collectedAt,
 		}
 	}
+
 	return Snapshot{
 		Hostname:    "seneca",
 		CollectedAt: collectedAt,

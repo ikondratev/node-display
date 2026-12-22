@@ -10,12 +10,13 @@ import (
 
 type Host struct {
 	procRoot string
+	sysRoot  string
 	prev     StatSample
 	hasPrev  bool
 }
 
 func NewHost(procRoot string) *Host {
-	return &Host{procRoot: procRoot}
+	return &Host{procRoot: procRoot, sysRoot: "/sys"}
 }
 
 func (h *Host) Collect(now time.Time) model.Snapshot {
@@ -24,14 +25,14 @@ func (h *Host) Collect(now time.Time) model.Snapshot {
 		hostname = "unknown"
 	}
 
+	temps := h.collectTemperatures(now)
+
 	return model.Snapshot{
-		Hostname:    hostname,
-		CollectedAt: now,
-		CPU:         h.collectCPU(now),
-		CPUTemperature: model.Gauge[model.Celsius]{
-			Availability: model.AvailabilityUnavailable,
-			CollectedAt:  now,
-		},
+		Hostname:       hostname,
+		CollectedAt:    now,
+		CPU:            h.collectCPU(now),
+		CPUTemperature: packageTemperature(temps, now),
+		Temperatures:   temps,
 	}
 }
 
