@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"runtime"
 	"time"
 
 	"go.bug.st/serial"
@@ -15,9 +16,12 @@ import (
 )
 
 const (
-	collectInterval    = time.Second
-	renderInterval     = renderer.BlinkPeriod
-	DefaultPreviewPath = "bin/hello.png"
+	collectInterval     = time.Second
+	renderInterval      = renderer.BlinkPeriod
+	reconnectMinBackoff = time.Second
+	reconnectMaxBackoff = 5 * time.Second
+	displayWriteTimeout = 2 * time.Second
+	DefaultPreviewPath  = "bin/hello.png"
 )
 
 type App struct {
@@ -41,41 +45,111 @@ func New(previewPath string) *App {
 }
 
 func (a *App) Run(ctx context.Context) error {
-	portPath, err := display.FindDisplayPort()
-	if err != nil {
-		log.Printf("display not used: %v", err)
-		if a.previewPath == "" {
-			a.previewPath = DefaultPreviewPath
-		}
-		log.Printf("writing preview to %s", a.previewPath)
-		return a.renderOnce(nil)
+	if runtime.GOOS != "linux" {
+		return a.runPreviewOnly()
 	}
 
-	port, err := display.OpenPort(portPath)
-	if err != nil {
-		return fmt.Errorf("open display %s: %w", portPath, err)
-	}
-	defer func() {
-		if err := port.Close(); err != nil {
-			log.Printf("close display port: %v", err)
+	backoff := reconnectMinBackoff
+	for {
+		if ctx.Err() != nil {
+			log.Printf("shutting down")
+			return nil
 		}
-	}()
 
+		portPath, err := display.FindDisplayPort()
+		if err != nil {
+			log.Printf("display not found: %v", err)
+			if !wait(ctx, backoff) {
+				log.Printf("shutting down")
+				return nil
+			}
+
+			backoff = nextBackoff(backoff)
+			continue
+		}
+
+		port, err := display.OpenPort(portPath)
+		if err != nil {
+			log.Printf("open display %s: %v", portPath, err)
+			if !wait(ctx, backoff) {
+				log.Printf("shutting down")
+				return nil
+			}
+			backoff = nextBackoff(backoff)
+			continue
+		}
+
+		log.Printf("display connected: %s", portPath)
+		err = a.serveDisplay(ctx, port)
+		if closeErr := port.Close(); closeErr != nil {
+			log.Printf("close display port: %v", closeErr)
+		}
+
+		if ctx.Err() != nil {
+			log.Printf("shutting down")
+			return nil
+		}
+
+		log.Printf("display disconnected: %v", err)
+		backoff = reconnectMinBackoff
+		if !wait(ctx, backoff) {
+			log.Printf("shutting down")
+			return nil
+		}
+	}
+}
+
+func (a *App) runPreviewOnly() error {
+	if a.previewPath == "" {
+		a.previewPath = DefaultPreviewPath
+	}
+
+	log.Printf("writing preview to %s", a.previewPath)
+
+	return a.renderOnce(nil)
+}
+
+func wait(ctx context.Context, duration time.Duration) bool {
+	timer := time.NewTimer(duration)
+	defer timer.Stop()
+
+	select {
+	case <-ctx.Done():
+		return false
+	case <-timer.C:
+		return true
+	}
+}
+
+func nextBackoff(duration time.Duration) time.Duration {
+	duration *= 2
+
+	if duration > reconnectMaxBackoff {
+		return reconnectMaxBackoff
+	}
+
+	if duration < reconnectMinBackoff {
+		return reconnectMinBackoff
+	}
+
+	return duration
+}
+
+func (a *App) serveDisplay(ctx context.Context, port serial.Port) error {
 	if err := a.renderOnce(port); err != nil {
-		return fmt.Errorf("first frame: %w", err)
+		return err
 	}
 
-	ticker := time.NewTicker(a.renderInterval)
-	defer ticker.Stop()
+	timer := time.NewTicker(a.renderInterval)
+	defer timer.Stop()
 
 	for {
 		select {
 		case <-ctx.Done():
-			log.Printf("shutting down")
 			return nil
-		case <-ticker.C:
+		case <-timer.C:
 			if err := a.renderOnce(port); err != nil {
-				log.Printf("render frame: %v", err)
+				return err
 			}
 		}
 	}
@@ -83,6 +157,7 @@ func (a *App) Run(ctx context.Context) error {
 
 func (a *App) renderOnce(port serial.Port) error {
 	now := time.Now().UTC()
+
 	if !a.hasSnapshot || now.Sub(a.lastCollect) >= a.collectInterval {
 		a.snapshot = a.host.Collect(now)
 		a.lastCollect = now
