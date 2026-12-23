@@ -18,8 +18,7 @@ Lightweight Linux hardware monitor for a 3.5" USB LCD display (480×320, Turing 
 go install github.com/ikondratev/node-display/cmd/node-display@latest
 ```
 
-Pin a release with a tag instead of `@latest`, 
-Current version is `@v0.3.0`
+- **Current version:**  `@v0.4.0`
 
 ## Usage
 

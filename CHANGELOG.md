@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-23
+
+### Added
+- Display reconnect loop: rediscover and reopen the USB LCD after unplug, power loss, or a failed serial write.
+- Exponential backoff from 1s to 5s while the display is missing.
+
 ## [0.3.0] - 2026-12-23
 
 ### Added
