@@ -9,6 +9,7 @@ type Snapshot struct {
 	CPUTemperature Gauge[Celsius]
 	Temperatures   []Temperature
 	Memory         Memory
+	Network        Network
 }
 
 type Temperature struct {
