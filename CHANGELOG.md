@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-23
+
+### Added
+- Network metrics collector: active interface, link status, IPv4, and RX/TX throughput from `/proc/net/dev` and `/proc/net/route`.
+- Dashboard network section with interface name, IPv4 address, and RX/TX rates.
+
 ## [0.2.0] - 2026-12-22
 
 ### Added
@@ -12,7 +18,6 @@ All notable changes to this project will be documented in this file.
 - Linux `hwmon` temperature collector: `coretemp` (`PKG`, `CORE*`), `iwlwifi` (`WiFi`), `acpitz` (`ACPI*`).
 - Built-in background theme embedded in the binary; override with the first PNG in `./themes`.
 - Install via `go install github.com/ikondratev/node-display/cmd/node-display@<tag>`.
-- `-preview` and `-version` flags.
 
 ### Changed
 - PNG preview is written only with `-preview` while a display is connected; the preview directory is created automatically.

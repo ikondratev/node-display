@@ -18,9 +18,8 @@ Lightweight Linux hardware monitor for a 3.5" USB LCD display (480×320, Turing 
 go install github.com/ikondratev/node-display/cmd/node-display@latest
 ```
 
-Pin a release with a tag instead of `@latest`, for example `@v0.2.0`. The binary goes to `$(go env GOPATH)/bin`.
-
-For a private repository, run once: `go env -w GOPRIVATE=github.com/ikondratev/*`.
+Pin a release with a tag instead of `@latest`, 
+Current version is `@v0.3.0`
 
 ## Usage
 
