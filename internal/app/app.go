@@ -182,5 +182,10 @@ func (a *App) renderOnce(port serial.Port) error {
 		return nil
 	}
 
-	return display.ShowFrame(port, frame)
+	// return display.ShowFrame(port, frame)
+
+	start := time.Now()
+	err = display.ShowFrame(port, frame)
+	log.Printf("show frame took %s", time.Since(start))
+	return err
 }
